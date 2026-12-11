@@ -1,0 +1,50 @@
+name: Build KLBRO RACING APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'KLBRO_RACING_project.zip'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract Game
+        run: |
+          unzip KLBRO_RACING_project.zip -d game
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: game
+        run: npm ci
+
+      - name: Sync Capacitor
+        working-directory: game
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: game/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KLBRO-RACING-APK
+          path: game/android/app/build/outputs/apk/debug/app-debug.apk
